@@ -38,7 +38,7 @@ public class TemplatePaginator extends ChatPaginatorBuilder<Template, Triple<Tem
                 (ctx, res, pg, _) -> "/tlist " + ctx.getSecond().getTyped("filter", String.class, "") + (mode == TemplatePaginatorMode.BRUSH_MODIFY ? " -brush " : "") + " -page 1",
                 (ctx, res, pg, _) -> "/tlist " + ctx.getSecond().getTyped("filter", String.class, "") + (mode == TemplatePaginatorMode.BRUSH_MODIFY ? " -brush " : "") + " -page " + (pg - 1),
                 (ctx, res, pg, _) -> "/tlist " + ctx.getSecond().getTyped("filter", String.class, "") + (mode == TemplatePaginatorMode.BRUSH_MODIFY ? " -brush " : "") + " -page " + (pg + 1),
-                (ctx, res, pg, _) -> "/tlist " + ctx.getSecond().getTyped("filter", String.class, "") + (mode == TemplatePaginatorMode.BRUSH_MODIFY ? " -brush " : "") + " -page " + ((int) Math.ceil(res.size() / (ctx.getFirst() == TemplatePaginatorMode.BRUSH_MODIFY ? 4.0 : 8.0)))
+                (ctx, res, pg, totalResults) -> "/tlist " + ctx.getSecond().getTyped("filter", String.class, "") + (mode == TemplatePaginatorMode.BRUSH_MODIFY ? " -brush " : "") + " -page " + ((int) Math.ceil(totalResults / (ctx.getFirst() == TemplatePaginatorMode.BRUSH_MODIFY ? 4.0 : 8.0)))
         ), ComponentPosition.BOTTOM_CENTER);
         
         // Add a find button at the bottom right

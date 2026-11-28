@@ -6,6 +6,8 @@ import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockProject;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockRoleAssignment;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockStatus;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockUserAssignment;
+import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkGetRedblocksRequest;
+import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkGetRedblocksResult;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkImportRedblocksRequest;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkImportStarted;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkImportStatus;
@@ -62,6 +64,13 @@ public interface IGreenfieldRedblockApiService {
     CompletableFuture<Result<GfRedblock>> createRedblock(String project, Location location, String message, String initialStatus, long createdBy, List<Long> assignedTo, List<String> assignedRoles);
 
     CompletableFuture<Result<GfRedblock>> getRedblock(String redblockKey);
+
+    /**
+     * Gets several full redblocks in one request.
+     * @param redblockKeys the PROJECT-KEY of each redblock, at most {@link GfBulkGetRedblocksRequest#MAX_KEYS}. The keys can be from different projects.
+     * @return the redblocks that were found, and the keys that weren't
+     */
+    CompletableFuture<Result<GfBulkGetRedblocksResult>> getRedblocks(List<String> redblockKeys);
 
     CompletableFuture<Result<Void>> updateRedblock(String redblockKey, String message, long updatedBy);
 

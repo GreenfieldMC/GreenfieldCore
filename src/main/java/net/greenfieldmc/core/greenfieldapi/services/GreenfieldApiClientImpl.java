@@ -164,7 +164,8 @@ public class GreenfieldApiClientImpl implements IAuthedClientService {
                         // Handle other error codes
                         if (response.statusCode() < 200 || response.statusCode() >= 300) {
                             String errorBody = response.body();
-                            return Result.<T>failure("API error (" + response.statusCode() + "): " + errorBody, response.statusCode());
+                            logger.severe("API request failed with status " + response.statusCode() + ": " + errorBody);
+                            return Result.<T>failure("API error (" + response.statusCode() + ") - The GreenfieldApiService might be down? Please show this to NJDaeger if this happens frequently.", response.statusCode());
                         }
 
                         // Parse successful response

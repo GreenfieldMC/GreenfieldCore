@@ -29,20 +29,6 @@ public final class RedblockServiceHelpers {
 
     private record DisplayHeader(String label, String value) {}
 
-    static String createMarkerHtml(Redblock redblock) {
-        var html = new StringBuilder();
-        html.append("<div style=\"display:flex; flex-direction: column; padding: .25rem; max-width: 12rem; min-width: 8rem;\">");
-
-        if (redblock.isIncomplete()) html.append("<span><strong>Incomplete</strong></span>");
-        else html.append("<span><strong>Pending</strong></span>");
-
-        if (redblock.getAssignedTo() != null) html.append("<span>Assigned To: <strong>").append(resolvePlayerName(redblock.getAssignedTo())).append("</strong></span>");
-        if (redblock.getMinRank() != null) html.append("<span>Recommended Rank: <strong>").append(redblock.getMinRank()).append("</strong></span>");
-        html.append("<hr style=\"width: 100%;\"><span style=\"white-space: pre-wrap;\">").append(redblock.getContent()).append("</span>").append("</div>");
-        return html.toString();
-
-    }
-
     static String createMarkerHtml(GfRedblock redblock, String status, List<GfUser> assignedUsers, List<String> assignedRoles) {
         var html = new StringBuilder();
         html.append("<div style=\"display:flex; flex-direction: column; padding: .25rem; max-width: 12rem; min-width: 8rem;\">");

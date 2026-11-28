@@ -9,13 +9,10 @@ import com.njdaeger.pdk.utils.text.pager.ResultListMode;
 import com.njdaeger.pdk.utils.text.pager.components.PageNavigationComponent;
 import com.njdaeger.pdk.utils.text.pager.components.ResultCountComponent;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblock;
-import net.greenfieldmc.core.redblock.Redblock;
 import net.greenfieldmc.core.redblock.services.IRedblockConfigService;
 import net.greenfieldmc.core.shared.services.IUserService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-
-import java.util.List;
 
 public class RedblockListPaginatorV2 extends ChatPaginatorBuilder<GfRedblock, Pair<ICommandContext, IUserService>> {
 
@@ -35,13 +32,7 @@ public class RedblockListPaginatorV2 extends ChatPaginatorBuilder<GfRedblock, Pa
     }
 
     private static String pageFunction(Pair<ICommandContext, IUserService> context, int currentPage, int wantedPage) {
-        var input = context.getFirst().getRawInput();
-        if (input.contains(" ")) {
-            input = input.split(" ", 2)[1];
-        } else {
-            input = "";
-        }
-        return "/rblist " + input.replace("-page " + currentPage, "") + "-page " + wantedPage;
+        return context.getFirst().getRawInput().replace("-page " + currentPage, "") + " -page " + wantedPage;
     }
 
 }

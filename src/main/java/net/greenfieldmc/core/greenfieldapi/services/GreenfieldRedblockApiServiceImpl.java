@@ -7,6 +7,8 @@ import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockRoleAssign
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockSearchResult;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockStatus;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockUserAssignment;
+import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkGetRedblocksRequest;
+import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkGetRedblocksResult;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkImportRedblocksRequest;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkImportStarted;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkImportStatus;
@@ -86,6 +88,12 @@ public class GreenfieldRedblockApiServiceImpl implements IGreenfieldRedblockApiS
     public CompletableFuture<Result<GfRedblock>> getRedblock(String redblockKey) {
         var endpoint = "/redblocks/" + redblockKey;
         return clientService.makeGetRequest(endpoint, GfRedblock.class);
+    }
+
+    @Override
+    public CompletableFuture<Result<GfBulkGetRedblocksResult>> getRedblocks(List<String> redblockKeys) {
+        var endpoint = "/redblocks/bulk";
+        return clientService.makePostRequest(endpoint, new GfBulkGetRedblocksRequest(redblockKeys), GfBulkGetRedblocksResult.class);
     }
 
     @Override

@@ -21,7 +21,7 @@ public class CodesPaginator extends ChatPaginatorBuilder<Code, ICommandContext> 
                 (ctx, res, pg, _) -> "/codes page 1",
                 (ctx, res, pg, _) -> "/codes page " + (pg - 1),
                 (ctx, res, pg, _) -> "/codes page " + (pg + 1),
-                (ctx, res, pg, _) -> "/codes page " + ((int) Math.ceil(res.size() / 8.0))
+                (ctx, res, pg, totalResults) -> "/codes page " + ((int) Math.ceil(totalResults / 8.0))
         ), ComponentPosition.BOTTOM_CENTER);
     }
 

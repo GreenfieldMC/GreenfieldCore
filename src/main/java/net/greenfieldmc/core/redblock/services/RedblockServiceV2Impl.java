@@ -21,13 +21,11 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.logging.Level;
@@ -48,9 +46,6 @@ import static net.greenfieldmc.core.redblock.services.RedblockServiceHelpers.*;
 public class RedblockServiceV2Impl implements IRedblockServiceV2 {
 
     private static final int CACHE_LOAD_PAGE_SIZE = 50;
-    // how many redblocks are processed at once while loading the cache. Each one may look up its assigned users from
-    // the api, and each lookup uses a database connection on the api, so this keeps a cache load from using them up
-    private static final int CACHE_LOAD_CONCURRENCY = 10;
 
     private final IGreenfieldCorePlugin plugin;
     private final Logger logger;
@@ -312,13 +307,10 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
         var projectLoad = getProjects().thenAccept(result -> {
             if (result.isFailure()) throw new IllegalStateException("Could not load RedBlock projects: " + result.getErrorMessage());
         });
-        // projects are loaded one after another so only one page of fetches is in flight at a time
+        // projects are loaded one after another so only one page is in flight at a time
         var redblockLoad = CompletableFuture.<Void>completedFuture(null);
         for (var projectKey : configService.getMappedProjectKeys()) {
-            redblockLoad = redblockLoad.thenCompose(v -> forEachActiveRedblock(projectKey, 1, (redblockKey, fetched) -> {
-                if (fetched.isFailure())
-                    return CompletableFuture.failedFuture(new IllegalStateException("Could not load RedBlock " + redblockKey + ": " + fetched.getErrorMessage()));
-                var redblock = fetched.getData();
+            redblockLoad = redblockLoad.thenCompose(v -> forEachActiveRedblock(projectKey, 1, redblock -> {
                 var roles = redblock.getRoleAssignments().stream().map(GfRedblockRoleAssignment::getRoleName).toList();
                 return resolveAssignedUsers(redblock).thenAccept(users -> updateDynmapMarker(redblock, users, roles));
             }));
@@ -332,10 +324,10 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
 
     /**
      * Fetches every active redblock of a project from the api, one page at a time, which also puts it in the cache, and
-     * runs the action on each one. The action gets the result of the fetch, so it decides what a failed fetch means.
-     * Completes exceptionally if a search fails or an action completes exceptionally.
+     * runs the action on each one. Completes exceptionally if a search or fetch fails, a searched redblock can't be
+     * found, or an action completes exceptionally.
      */
-    private CompletableFuture<Void> forEachActiveRedblock(String projectKey, long page, BiFunction<String, Result<GfRedblock>, CompletableFuture<Void>> action) {
+    private CompletableFuture<Void> forEachActiveRedblock(String projectKey, long page, Function<GfRedblock, CompletableFuture<Void>> action) {
         var search = new GfRedblockSearchRequest();
         search.addFilterGroup(new GfRedblockSearchRequest.FilterGroup()
                 .status(GfRedblockSearchRequest.StatusFilter.anyOf(STATUS_INCOMPLETE, STATUS_PENDING))
@@ -352,46 +344,34 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
             var hits = result.getData().getResults();
             var hasMorePages = !hits.isEmpty() && page * CACHE_LOAD_PAGE_SIZE < result.getData().getTotalResults();
             var keys = hits.stream().map(hit -> hit.getKey()).toList();
-            return refreshRedblocks(keys)
-                    .thenCompose(fetched -> runInGroups(keys, 0, key -> action.apply(key, fetched.get(key))))
-                    .thenCompose(v -> hasMorePages
-                            ? forEachActiveRedblock(projectKey, page + 1, action)
-                            : CompletableFuture.completedFuture(null));
+            return getRedblocksByKeys(keys).thenCompose(fetched -> {
+                if (fetched.isFailure())
+                    return CompletableFuture.failedFuture(new IllegalStateException("Could not load RedBlocks of project " + projectKey + " (page " + page + "): " + fetched.getErrorMessage()));
+                return CompletableFuture.allOf(fetched.getData().stream().map(action).toArray(CompletableFuture[]::new));
+            }).thenCompose(v -> hasMorePages
+                    ? forEachActiveRedblock(projectKey, page + 1, action)
+                    : CompletableFuture.completedFuture(null));
         });
     }
 
     /**
      * Fetches several redblocks from the api in one request, bypassing the cache, then caches the active ones and evicts
-     * the rest. Every key gets a result: the redblock, or a failure if it wasn't found or the request failed.
+     * the rest. Fails if the request fails or any of the redblocks can't be found.
      */
-    private CompletableFuture<Map<String, Result<GfRedblock>>> refreshRedblocks(List<String> redblockKeys) {
-        if (redblockKeys.isEmpty()) return CompletableFuture.completedFuture(Map.of());
+    @Override
+    public CompletableFuture<Result<List<GfRedblock>>> getRedblocksByKeys(List<String> redblockKeys) {
+        if (redblockKeys.isEmpty()) return CompletableFuture.completedFuture(Result.success(List.of()));
         return redblockApiService.getRedblocks(redblockKeys).thenApply(result -> {
-            var fetched = new HashMap<String, Result<GfRedblock>>();
-            if (result.isFailure()) {
-                redblockKeys.forEach(key -> fetched.put(key, Result.failure(result.getErrorMessage())));
-                return fetched;
-            }
+            if (result.isFailure()) return Result.failure(result.getErrorMessage());
+            if (!result.getData().notFound().isEmpty()) return Result.failure("RedBlocks not found: " + String.join(", ", result.getData().notFound()));
 
-            for (var redblock : result.getData().redblocks()) {
+            var redblocks = result.getData().redblocks();
+            redblocks.forEach(redblock -> {
                 if (redblock.isActive()) activeRedblocks.put(redblock.getKey(), redblock);
                 else activeRedblocks.remove(redblock.getKey());
-                fetched.put(redblock.getKey(), Result.success(redblock));
-            }
-            redblockKeys.forEach(key -> fetched.putIfAbsent(key, Result.failure("RedBlock not found.")));
-            return fetched;
+            });
+            return Result.success(redblocks);
         });
-    }
-
-    /**
-     * Runs the task on the keys starting at the given index, CACHE_LOAD_CONCURRENCY at a time. The next group starts
-     * once every task in the current group is done.
-     */
-    private CompletableFuture<Void> runInGroups(List<String> redblockKeys, int start, Function<String, CompletableFuture<Void>> task) {
-        if (start >= redblockKeys.size()) return CompletableFuture.completedFuture(null);
-        var end = Math.min(start + CACHE_LOAD_CONCURRENCY, redblockKeys.size());
-        var tasks = redblockKeys.subList(start, end).stream().map(task).toArray(CompletableFuture[]::new);
-        return CompletableFuture.allOf(tasks).thenCompose(v -> runInGroups(redblockKeys, end, task));
     }
 
     private CompletableFuture<Result<GfRedblock>> changeStatus(String redblockKey, Player changedBy, String newStatus) {

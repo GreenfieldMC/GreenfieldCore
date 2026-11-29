@@ -35,6 +35,14 @@ public interface IRedblockServiceV2 {
     List<GfRedblock> getRedblocks(Predicate<GfRedblock> filter);
 
     /**
+     * Fetches several redblocks from the api in one request, bypassing the cache, then caches the active ones and evicts
+     * the rest.
+     * @param redblockKeys The PROJECT-KEY of each redblock, at most {@link net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfBulkGetRedblocksRequest#MAX_KEYS}
+     * @return The redblocks in the order requested. Fails if the request fails or any of the redblocks can't be found.
+     */
+    CompletableFuture<Result<List<GfRedblock>>> getRedblocksByKeys(List<String> redblockKeys);
+
+    /**
      * Search the api for redblocks in the project mapped to the given world.
      * @param world The world whose project should be searched
      * @param searchRequest The search request containing the filters to apply

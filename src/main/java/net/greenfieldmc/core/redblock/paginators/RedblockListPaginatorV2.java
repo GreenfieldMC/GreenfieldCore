@@ -32,7 +32,7 @@ public class RedblockListPaginatorV2 extends ChatPaginatorBuilder<GfRedblock, Pa
     }
 
     private static String pageFunction(Pair<ICommandContext, IUserService> context, int currentPage, int wantedPage) {
-        return context.getFirst().getRawInput().replace("-page " + currentPage, "") + " -page " + wantedPage;
+        return context.getFirst().getRawInput().replace("-page " + currentPage, "").trim() + " -page " + wantedPage;
     }
 
 }

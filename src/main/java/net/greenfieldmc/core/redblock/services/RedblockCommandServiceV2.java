@@ -9,7 +9,6 @@ import com.njdaeger.pdk.command.exception.CommandSenderTypeException;
 import com.njdaeger.pdk.command.exception.PDKCommandException;
 import com.njdaeger.pdk.utils.Pair;
 import com.njdaeger.pdk.utils.text.pager.ChatPaginator;
-import net.greenfieldmc.core.greenfieldapi.models.Result;
 import net.greenfieldmc.core.redblock.RedblockConstants;
 import net.greenfieldmc.core.CommonMessages;
 import net.greenfieldmc.core.IGreenfieldCorePlugin;
@@ -339,11 +338,10 @@ public class RedblockCommandServiceV2 {
         var searchResult = redblockService.searchRedblocks(projectWorld, search).join();
         if (searchResult.isFailure()) ctx.error(searchResult.getErrorMessage());
 
-        var displayedResults = searchResult.getData().getResults().parallelStream()
-                        .map(srb -> redblockService.getRedblock(srb.getKey()).join())
-                        .filter(Result::isSuccess)
-                        .map(Result::getData)
-                        .toList();
+        var keys = searchResult.getData().getResults().stream().map(srb -> srb.getKey()).toList();
+        var redblocksResult = redblockService.getRedblocksByKeys(keys).join();
+        if (redblocksResult.isFailure()) ctx.error(redblocksResult.getErrorMessage());
+        var displayedResults = redblocksResult.getData();
 
         listPaginator.generatePage(Pair.of(ctx, userService), displayedResults, page, (int) searchResult.getData().getTotalResults())
                 .sendTo(RedblockMessages.ERROR_NO_RESULTS_TO_DISPLAY, ctx.getSender());

@@ -1,51 +1,34 @@
 package net.greenfieldmc.core.shared.services;
 
-import net.greenfieldmc.core.Module;
-import net.greenfieldmc.core.ModuleService;
-import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.permission.Permission;
 import org.bukkit.Bukkit;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-public class VaultServiceImpl extends ModuleService<IVaultService> implements IVaultService {
+/**
+ * Throws on construction if Vault (or a permission/chat provider) is unavailable, so it is only registered when Vault is present.
+ */
+public class VaultServiceImpl implements IVaultService {
 
-    private Permission permission;
-    private Chat chat;
+    private final Permission permission;
 
-    public VaultServiceImpl(Plugin plugin, Module module) {
-        super(plugin, module);
-    }
-
-    @Override
-    public void tryEnable(Plugin plugin, Module module) throws Exception {
+    public VaultServiceImpl() throws Exception {
         if (Bukkit.getPluginManager().getPlugin("Vault") == null)
-            throw new Exception("Vault not found for VaultServiceImpl");
+            throw new Exception("Vault not found");
 
         RegisteredServiceProvider<Permission> permissionProvider = Bukkit.getServicesManager().getRegistration(Permission.class);
         if (permissionProvider == null)
-            throw new Exception("No permission provider found for VaultServiceImpl");
-
-        RegisteredServiceProvider<Chat> chatProvider = Bukkit.getServicesManager().getRegistration(Chat.class);
-        if (chatProvider == null)
-            throw new Exception("No chat provider found for VaultServiceImpl");
+            throw new Exception("No permission provider found");
 
         permission = permissionProvider.getProvider();
-        chat = chatProvider.getProvider();
-    }
-
-    @Override
-    public void tryDisable(Plugin plugin, Module module) throws Exception {
-
     }
 
     @Override
     public boolean isEnabled() {
-        return super.isEnabled() && permission != null && permission.isEnabled();
+        return permission.isEnabled();
     }
 
     @Override
@@ -65,7 +48,16 @@ public class VaultServiceImpl extends ModuleService<IVaultService> implements IV
     }
 
     @Override
+    public CompletableFuture<String[]> getUserGroups(String world, UUID uuid) {
+        if (!isEnabled()) {
+            return CompletableFuture.supplyAsync(() -> new String[0]);
+        }
+        return CompletableFuture.supplyAsync(() -> permission.getPlayerGroups(world, Bukkit.getOfflinePlayer(uuid)));
+    }
+
+    @Override
     public List<String> getGroupList() {
+        if (!isEnabled()) return List.of();
         return List.of(permission.getGroups());
     }
 }

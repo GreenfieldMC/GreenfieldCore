@@ -1,19 +1,18 @@
 package net.greenfieldmc.core.templates.services;
 
-import net.greenfieldmc.core.IModuleService;
 import net.greenfieldmc.core.templates.models.Template;
 import net.greenfieldmc.core.templates.models.TemplateBrush;
 import net.greenfieldmc.core.templates.models.TemplateSession;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import com.njdaeger.pdk.serviceprovider.Nullable;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-public interface ITemplateService extends IModuleService<ITemplateService> {
+public interface ITemplateService {
 
     /**
      * Get the template session for the given UUID

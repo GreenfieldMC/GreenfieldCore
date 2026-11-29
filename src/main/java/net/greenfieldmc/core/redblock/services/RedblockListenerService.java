@@ -1,10 +1,13 @@
 package net.greenfieldmc.core.redblock.services;
 
-import net.greenfieldmc.core.IModuleService;
-import net.greenfieldmc.core.Module;
-import net.greenfieldmc.core.ModuleService;
+import com.njdaeger.pdk.serviceprovider.Nullable;
+import net.greenfieldmc.core.redblock.RedblockConstants;
+import net.greenfieldmc.core.IGreenfieldCorePlugin;
 import net.greenfieldmc.core.Util;
+import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfRedblockSearchRequest;
 import net.greenfieldmc.core.redblock.RedblockMessages;
+import net.greenfieldmc.core.shared.services.IUserService;
+import net.greenfieldmc.core.shared.services.IVaultService;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -16,15 +19,25 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.plugin.Plugin;
 
-public class RedblockListenerService extends ModuleService<RedblockListenerService> implements IModuleService<RedblockListenerService>, Listener {
+import java.util.List;
+import java.util.logging.Logger;
 
-    private final IRedblockService redblockService;
+public class RedblockListenerService implements Listener {
 
-    public RedblockListenerService(Plugin plugin, Module module, IRedblockService redblockService) {
-        super(plugin, module);
+    private final IGreenfieldCorePlugin plugin;
+    private final IRedblockServiceV2 redblockService;
+    private final IRedblockConfigService configService;
+    private final IUserService userService;
+    private final Logger logger;
+
+    public RedblockListenerService(IGreenfieldCorePlugin plugin, IRedblockServiceV2 redblockService, IRedblockConfigService configService, IUserService userService, Logger logger) {
+        this.plugin = plugin;
         this.redblockService = redblockService;
+        this.configService = configService;
+        this.userService = userService;
+        this.logger = logger;
+        Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
     @EventHandler
@@ -35,16 +48,16 @@ public class RedblockListenerService extends ModuleService<RedblockListenerServi
             var block = e.getClickedBlock();
             if (block == null) return;
 
-            var location = block.getLocation();
+            var clickLocation = block.getLocation();
+            var projectKey = configService.getProjectKey(clickLocation.getWorld());
 
             if (block.getType() == Material.RED_WOOL || block.getType() == Material.LIME_WOOL || block.getType() == Material.ORANGE_WOOL || block.getType() == Material.OAK_SIGN) {
-                var possible = redblockService.getRedblocks(rb -> !rb.isDeleted()
-                            && !rb.isApproved()
-                            && rb.getLocation().getWorld().getUID().equals(location.getWorld().getUID())
-                            && rb.getLocation().distanceSquared(location) <= 12
+                var possible = redblockService.getRedblocks(rb ->
+                        rb.getProject().getProjectKey().equalsIgnoreCase(projectKey)
+                        && rb.getVector().distanceSquared(clickLocation.toVector()) <= 12
                 );
 
-                var found = possible.stream().filter(rb -> rb.isPartOfRedblock(location)).findFirst();
+                var found = possible.stream().filter(rb -> rb.isPartOfRedblock(clickLocation.toVector().toBlockVector())).findFirst();
                 if (found.isEmpty()) return;
 
                 e.setCancelled(true);
@@ -52,12 +65,12 @@ public class RedblockListenerService extends ModuleService<RedblockListenerServi
                 e.setUseItemInHand(Event.Result.DENY);
                 if (block.getType() == Material.OAK_SIGN) {
                     if (found.get().isIncomplete())
-                        e.getPlayer().performCommand("rbcomplete flags: -id " + found.get().getId());
+                        e.getPlayer().performCommand("rbcomplete -key " + found.get().getKey());
                     else if (found.get().isPending()) {
                         if (e.getAction() == Action.LEFT_CLICK_BLOCK)
-                            e.getPlayer().performCommand("rbapprove flags: -id " + found.get().getId());
+                            e.getPlayer().performCommand("rbapprove -key " + found.get().getKey());
                         else if (e.getAction() == Action.RIGHT_CLICK_BLOCK)
-                            e.getPlayer().performCommand("rbdeny flags: -id " + found.get().getId());
+                            e.getPlayer().performCommand("rbdeny -key " + found.get().getKey());
                     }
                     return;
                 }
@@ -71,24 +84,27 @@ public class RedblockListenerService extends ModuleService<RedblockListenerServi
     public void onJoin(PlayerJoinEvent e) {
         Player player = e.getPlayer();
         Util.userNameMap.put(player.getUniqueId(), player.getName());
-        var redblocks = redblockService.getRedblocks(rb -> rb.getAssignedTo() != null
-                && rb.getAssignedTo().equals(player.getUniqueId())
-                && rb.isIncomplete());
-        if (redblocks.isEmpty()) return;
 
-        Bukkit.getScheduler().runTaskLater(getPlugin(), () -> {
+
+        Bukkit.getScheduler().runTaskLaterAsynchronously(plugin, () -> {
+            var gfUser = userService.getUserByUuid(player.getUniqueId());
+
+            var search = new GfRedblockSearchRequest();
+            search.resultsPerPage = 1;
+            search.addFilterGroup(new GfRedblockSearchRequest.FilterGroup()
+                    .status(GfRedblockSearchRequest.StatusFilter.anyOf(RedblockConstants.STATUS_INCOMPLETE))
+                    .deletion(GfRedblockSearchRequest.DeletionFilter.notDeleted())
+                    .userAssignment(GfRedblockSearchRequest.UserAssignmentFilter.assignedToAny(List.of(gfUser.getUserId()))));
+
+            var result = redblockService.searchRedblocks(player.getWorld(), search).join();
+            if (result.isFailure()) {
+                logger.warning("Failed to search for redblocks for user " + player.getName() + " on join. Error: " + result.getErrorMessage());
+                return;
+            }
+
             var onlinePlayer = Bukkit.getPlayer(e.getPlayer().getName());
-            if (onlinePlayer != null) onlinePlayer.sendMessage(RedblockMessages.REDBLOCK_JOIN_NOTIFICATION.apply(redblocks.size()));
+            if (onlinePlayer != null) onlinePlayer.sendMessage(RedblockMessages.REDBLOCK_JOIN_NOTIFICATION.apply((int) result.getData().getTotalResults()));
         }, 100);
     }
 
-    @Override
-    public void tryEnable(Plugin plugin, Module module) throws Exception {
-        Bukkit.getPluginManager().registerEvents(this, plugin);
-    }
-
-    @Override
-    public void tryDisable(Plugin plugin, Module module) throws Exception {
-
-    }
 }

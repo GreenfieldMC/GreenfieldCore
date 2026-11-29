@@ -1,33 +1,33 @@
 package net.greenfieldmc.core.authhub;
 
-import net.greenfieldmc.core.GreenfieldCore;
+import com.njdaeger.pdk.serviceprovider.IServiceProvider;
+import com.njdaeger.pdk.serviceprovider.ServiceProviderBuilder;
+import net.greenfieldmc.core.IGreenfieldCorePlugin;
 import net.greenfieldmc.core.Module;
 import net.greenfieldmc.core.ModuleConfig;
 import net.greenfieldmc.core.authhub.services.AuthhubIntegrationService;
 import net.greenfieldmc.core.authhub.services.AuthhubServiceImpl;
-import net.greenfieldmc.core.greenfieldapi.GreenfieldApiModule;
-
-import java.util.function.Predicate;
+import net.greenfieldmc.core.authhub.services.IAuthhubService;
 
 public class AuthhubModule extends Module {
 
-    private AuthhubIntegrationService authhubIntegrationService;
-    private final GreenfieldApiModule greenfieldCoreApi;
-
-    public AuthhubModule(GreenfieldCore plugin, Predicate<ModuleConfig> canEnable, GreenfieldApiModule greenfieldCoreApi) {
-        super(plugin, canEnable);
-        this.greenfieldCoreApi = greenfieldCoreApi;
+    public AuthhubModule(IGreenfieldCorePlugin plugin) {
+        super(plugin, ModuleConfig::isAuthHubEnabled);
     }
 
     @Override
-    protected void tryEnable() throws Exception {
-        var authHubService = enableIntegration(new AuthhubServiceImpl(plugin, this), true);
-        authhubIntegrationService = enableIntegration(new AuthhubIntegrationService(plugin, this, authHubService, greenfieldCoreApi.getApiService()), true);
+    protected IServiceProvider buildModuleServices(ServiceProviderBuilder serviceProviderBuilder) {
+        return serviceProviderBuilder
+                .addSingleton(IAuthhubService.class, AuthhubServiceImpl.class)
+                .addSingleton(AuthhubIntegrationService.class, AuthhubIntegrationService.class)
+                .build(plugin);
     }
 
     @Override
-    protected void tryDisable() throws Exception {
-        disableIntegration(authhubIntegrationService);
+    protected void tryEnable() {
+    }
 
+    @Override
+    protected void tryDisable() {
     }
 }

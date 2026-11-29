@@ -1,7 +1,6 @@
 package net.greenfieldmc.core.testresult.services;
 
-import net.greenfieldmc.core.Module;
-import net.greenfieldmc.core.ModuleService;
+import net.greenfieldmc.core.IGreenfieldCorePlugin;
 import net.greenfieldmc.core.shared.services.IVaultService;
 import net.greenfieldmc.core.testresult.TestAttempt;
 import net.greenfieldmc.core.testresult.TestResultMessages;
@@ -13,28 +12,26 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.Plugin;
+import com.njdaeger.pdk.serviceprovider.Nullable;
 
 import java.util.List;
 import java.util.UUID;
 
 import static net.greenfieldmc.core.Util.CONSOLE_UUID;
 
-public class TestResultServiceImpl extends ModuleService<ITestResultService> implements ITestResultService {
+public class TestResultServiceImpl implements ITestResultService {
 
+    private final IGreenfieldCorePlugin plugin;
     private final ITestResultStorageService storageService;
     private final IVaultService vaultService;
     private final IConfig config;
 
-    public TestResultServiceImpl(Plugin plugin, Module module, ITestResultStorageService storageService, IVaultService vaultService) {
-        super(plugin, module);
+    public TestResultServiceImpl(IGreenfieldCorePlugin plugin, ITestResultStorageService storageService, @Nullable IVaultService vaultService) {
+        this.plugin = plugin;
         this.config = ConfigType.YML.createNew(plugin, "testbuild-config");
         this.storageService = storageService;
         this.vaultService = vaultService;
-    }
 
-    @Override
-    public void tryEnable(Plugin plugin, Module module) throws Exception {
         config.addEntry("testing-group", "Testing");
         config.addEntry("passing-group", "Apprentice");
         config.addEntry("failing-group", "Spectator");
@@ -52,9 +49,6 @@ public class TestResultServiceImpl extends ModuleService<ITestResultService> imp
         ));
         config.save();
     }
-
-    @Override
-    public void tryDisable(Plugin plugin, Module module) throws Exception {}
 
     @Override
     public String getTestingGroup() {
@@ -78,7 +72,7 @@ public class TestResultServiceImpl extends ModuleService<ITestResultService> imp
 
     @Override
     public void startAttempt(UUID whoIsStarting, CommandSender whoIsStartingThem, Runnable callback) {
-        Bukkit.getScheduler().runTaskAsynchronously(getPlugin(), () -> {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             var attemptCount = storageService.getTestAttempts(whoIsStarting).size();
             var incomplete = getIncompleteAttempt(whoIsStarting);
             if (incomplete != null) {
@@ -89,16 +83,20 @@ public class TestResultServiceImpl extends ModuleService<ITestResultService> imp
             newAttempt.setHasChanged(true);
             storageService.saveTestAttempt(whoIsStarting, newAttempt);
             storageService.saveDatabase();
-            vaultService.addUserToGroup(null, whoIsStarting, getTestingGroup()).thenAccept(success -> {
-                if (!success) whoIsStartingThem.sendMessage(Component.text("Failed to add the user to the testing group. Please perform the promotion manually.", NamedTextColor.RED));
+            if (vaultService != null) {
+                vaultService.addUserToGroup(null, whoIsStarting, getTestingGroup()).thenAccept(success -> {
+                    if (!success) whoIsStartingThem.sendMessage(Component.text("Failed to add the user to the testing group. Please perform the promotion manually.", NamedTextColor.RED));
+                    callback.run();
+                });
+            } else {
                 callback.run();
-            });
+            }
         });
     }
 
     @Override
     public void passUser(UUID whoIsBeingPassed, CommandSender whoIsPassingThem, String comments, Runnable callback) {
-        Bukkit.getScheduler().runTaskAsynchronously(getPlugin(), () -> {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             var currentAttempt = getIncompleteAttempt(whoIsBeingPassed);
             if (currentAttempt == null) {
                 whoIsPassingThem.sendMessage(Component.text("This user has no attempts to be passed.", NamedTextColor.RED));
@@ -110,16 +108,20 @@ public class TestResultServiceImpl extends ModuleService<ITestResultService> imp
             currentAttempt.setSuccessful(true);
             storageService.saveTestAttempt(whoIsBeingPassed, currentAttempt);
             storageService.saveDatabase();
-            vaultService.addUserToGroup(null, whoIsBeingPassed, getPassingGroup()).thenAccept(success -> {
-                if (!success) whoIsPassingThem.sendMessage(Component.text("Failed to add the user to the passing group.", NamedTextColor.RED));
+            if (vaultService != null) {
+                vaultService.addUserToGroup(null, whoIsBeingPassed, getPassingGroup()).thenAccept(success -> {
+                    if (!success) whoIsPassingThem.sendMessage(Component.text("Failed to add the user to the passing group.", NamedTextColor.RED));
+                    callback.run();
+                });
+            } else {
                 callback.run();
-            });
+            }
         });
     }
 
     @Override
     public void failAttempt(UUID whoIsBeingFailed, CommandSender whoIsFailingThem, String failureReason, Runnable callback) {
-        Bukkit.getScheduler().runTaskAsynchronously(getPlugin(), () -> {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             var currentAttempt = getIncompleteAttempt(whoIsBeingFailed);
             if (currentAttempt == null) {
                 whoIsFailingThem.sendMessage(Component.text("This user has no attempts to be failed.", NamedTextColor.RED));
@@ -140,7 +142,7 @@ public class TestResultServiceImpl extends ModuleService<ITestResultService> imp
 
     @Override
     public void failUser(UUID whoIsBeingFailed, CommandSender whoIsFailingThem, String failureReason, Runnable callback) {
-        Bukkit.getScheduler().runTaskAsynchronously(getPlugin(), () -> {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             var currentAttempt = getIncompleteAttempt(whoIsBeingFailed);
             if (currentAttempt == null) {
                 whoIsFailingThem.sendMessage(Component.text("This user has no attempts to be failed.", NamedTextColor.RED));
@@ -152,12 +154,16 @@ public class TestResultServiceImpl extends ModuleService<ITestResultService> imp
             currentAttempt.setSuccessful(false);
             storageService.saveTestAttempt(whoIsBeingFailed, currentAttempt);
             storageService.saveDatabase();
-            vaultService.removeUserFromGroup(null, whoIsBeingFailed, getTestingGroup());
-            vaultService.addUserToGroup(null, whoIsBeingFailed, getFailingGroup()).thenAccept(success -> {
-                if (!success) whoIsFailingThem.sendMessage(Component.text("Failed to remove the user from the failing group.", NamedTextColor.RED));
+            if (vaultService != null) {
+                vaultService.removeUserFromGroup(null, whoIsBeingFailed, getTestingGroup());
+                vaultService.addUserToGroup(null, whoIsBeingFailed, getFailingGroup()).thenAccept(success -> {
+                    if (!success) whoIsFailingThem.sendMessage(Component.text("Failed to remove the user from the failing group.", NamedTextColor.RED));
+                    callback.run();
+                });
+            } else {
                 callback.run();
-            });
-            Bukkit.getScheduler().runTaskLater(getPlugin(), () -> {
+            }
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 var player = Bukkit.getPlayer(whoIsBeingFailed);
                 if (player != null) {
                     player.kick(TestResultMessages.KICK_FAIL_MESSAGE);

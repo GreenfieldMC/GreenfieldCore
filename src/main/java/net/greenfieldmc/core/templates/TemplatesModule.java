@@ -1,9 +1,10 @@
 package net.greenfieldmc.core.templates;
 
-import net.greenfieldmc.core.GreenfieldCore;
+import com.njdaeger.pdk.serviceprovider.IServiceProvider;
+import com.njdaeger.pdk.serviceprovider.ServiceProviderBuilder;
+import net.greenfieldmc.core.IGreenfieldCorePlugin;
 import net.greenfieldmc.core.Module;
 import net.greenfieldmc.core.ModuleConfig;
-import net.greenfieldmc.core.shared.services.IWorldEditService;
 import net.greenfieldmc.core.templates.services.ITemplateService;
 import net.greenfieldmc.core.templates.services.ITemplateStorageService;
 import net.greenfieldmc.core.templates.services.ITemplateViewerService;
@@ -14,33 +15,28 @@ import net.greenfieldmc.core.templates.services.TemplateStorageServiceImpl;
 import net.greenfieldmc.core.templates.services.TemplateViewerServiceImpl;
 import net.greenfieldmc.core.templates.services.TemplateWorldEditServiceImpl;
 
-import java.util.function.Predicate;
-
 public class TemplatesModule extends Module {
 
-    private ITemplateViewerService viewerService;
-    private ITemplateStorageService storageService;
-    private ITemplateService templateService;
-    private IWorldEditService worldEditService;
+    public TemplatesModule(IGreenfieldCorePlugin plugin) {
+        super(plugin, ModuleConfig::isTemplatesEnabled);
+    }
 
-    public TemplatesModule(GreenfieldCore plugin, Predicate<ModuleConfig> canEnable) {
-        super(plugin, canEnable);
+    @Override
+    protected IServiceProvider buildModuleServices(ServiceProviderBuilder serviceProviderBuilder) {
+        return serviceProviderBuilder
+                .addSingleton(ITemplateViewerService.class, TemplateViewerServiceImpl.class)
+                .addSingleton(ITemplateStorageService.class, TemplateStorageServiceImpl.class)
+                .addSingleton(ITemplateService.class, TemplateServiceImpl.class)
+                .addSingleton(ITemplateWorldEditService.class, TemplateWorldEditServiceImpl.class)
+                .build(plugin);
     }
 
     @Override
     protected void tryEnable() throws Exception {
-        this.viewerService = enableIntegration(new TemplateViewerServiceImpl(plugin, this), true);
-        this.storageService = enableIntegration(new TemplateStorageServiceImpl(plugin, this), true);
-        this.templateService = enableIntegration(new TemplateServiceImpl(plugin, this, storageService, viewerService), true);
-        this.worldEditService = enableIntegration(new TemplateWorldEditServiceImpl(plugin, this, templateService), true);
-        enableIntegration(new TemplateCommandService(plugin, this, templateService, (ITemplateWorldEditService) worldEditService), true);
+        moduleServiceProvider.initialize(TemplateCommandService.class);
     }
 
     @Override
-    protected void tryDisable() throws Exception {
-        disableIntegration(worldEditService);
-        disableIntegration(templateService);
-        disableIntegration(storageService);
-        disableIntegration(viewerService);
+    protected void tryDisable() {
     }
 }

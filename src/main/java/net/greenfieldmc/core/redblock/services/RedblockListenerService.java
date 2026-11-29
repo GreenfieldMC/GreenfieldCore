@@ -57,8 +57,7 @@ public class RedblockListenerService implements Listener {
                         && rb.getVector().distanceSquared(clickLocation.toVector()) <= 12
                 );
 
-
-                var found = possible.stream().filter(rb -> rb.isPartOfRedblock(clickLocation.toVector())).findFirst();
+                var found = possible.stream().filter(rb -> rb.isPartOfRedblock(clickLocation.toVector().toBlockVector())).findFirst();
                 if (found.isEmpty()) return;
 
                 e.setCancelled(true);

@@ -6,9 +6,7 @@ import com.njdaeger.pdk.utils.Pair;
 import com.njdaeger.pdk.utils.text.pager.ChatPaginator;
 import com.njdaeger.pdk.utils.text.pager.PageItem;
 import net.greenfieldmc.core.redblock.RedblockConstants;
-import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfRedblockSearchRequest;
 import net.greenfieldmc.core.greenfieldapi.models.users.GfUser;
-import net.greenfieldmc.core.redblock.services.IRedblockServiceV2;
 import net.greenfieldmc.core.shared.services.IUserService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -17,7 +15,7 @@ import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Location;
-import org.bukkit.util.Vector;
+import org.bukkit.util.BlockVector;
 
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -28,7 +26,6 @@ import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
@@ -73,9 +70,6 @@ public class GfRedblock implements PageItem<Pair<ICommandContext, IUserService>>
 
     private List<UUID> entities;
 
-    private final Vector boxUpperBound = new Vector(x + 1, y - 1, z + 1);
-    private final Vector boxLowerBound = new Vector(x - 1, y - 3, z - 1);
-
     public GfRedblock() {
     }
 
@@ -96,6 +90,14 @@ public class GfRedblock implements PageItem<Pair<ICommandContext, IUserService>>
         this.userAssignments = userAssignments;
         this.roleAssignments = roleAssignments;
         this.entities = entities;
+    }
+
+    private BlockVector getLowerBound() {
+        return new BlockVector(x - 1, y - 3, z - 1);
+    }
+
+    private BlockVector getUpperBound() {
+        return new BlockVector(x + 1, y - 1, z + 1);
     }
 
     /**
@@ -208,11 +210,11 @@ public class GfRedblock implements PageItem<Pair<ICommandContext, IUserService>>
     }
 
     /**
-     * Get the world agnostic location of this Redblock.
+     * Get the world agnostic location of this Redblock. (this is where the SIGN is located, not the cube area)
      * @return the world agnostic location of this Redblock
      */
-    public Vector getVector() {
-        return new Vector(x, y, z);
+    public BlockVector getVector() {
+        return new BlockVector(x, y, z);
     }
 
     /**
@@ -220,9 +222,9 @@ public class GfRedblock implements PageItem<Pair<ICommandContext, IUserService>>
      * @param vector The location to check
      * @return true if the location is within the bounds of this Redblock
      */
-    public boolean isPartOfRedblock(Vector vector) {
+    public boolean isPartOfRedblock(BlockVector vector) {
         if (getVector().equals(vector)) return true; //where the sign is
-        return vector.isInAABB(boxLowerBound, boxUpperBound); //where the cube is
+        return vector.isInAABB(getLowerBound(), getUpperBound()); //where the cube is
     }
 
     /**

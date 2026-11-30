@@ -7,14 +7,11 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.njdaeger.pdk.command.brigadier.ICommandContext;
 import com.njdaeger.pdk.command.brigadier.arguments.AbstractStringTypedArgument;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblock;
-import net.greenfieldmc.core.greenfieldapi.services.IGreenfieldRedblockApiService;
 import net.greenfieldmc.core.redblock.services.IRedblockServiceV2;
 import org.bukkit.command.CommandSender;
 import com.njdaeger.pdk.serviceprovider.Nullable;
 
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 public class RedblockArgumentV2 extends AbstractStringTypedArgument<GfRedblock> {

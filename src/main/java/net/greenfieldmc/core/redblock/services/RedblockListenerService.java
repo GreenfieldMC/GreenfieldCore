@@ -1,13 +1,11 @@
 package net.greenfieldmc.core.redblock.services;
 
-import com.njdaeger.pdk.serviceprovider.Nullable;
 import net.greenfieldmc.core.redblock.RedblockConstants;
 import net.greenfieldmc.core.IGreenfieldCorePlugin;
 import net.greenfieldmc.core.Util;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfRedblockSearchRequest;
 import net.greenfieldmc.core.redblock.RedblockMessages;
 import net.greenfieldmc.core.shared.services.IUserService;
-import net.greenfieldmc.core.shared.services.IVaultService;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;

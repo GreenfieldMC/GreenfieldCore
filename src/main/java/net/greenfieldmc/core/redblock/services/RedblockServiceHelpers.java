@@ -2,7 +2,6 @@ package net.greenfieldmc.core.redblock.services;
 
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblock;
 import net.greenfieldmc.core.greenfieldapi.models.users.GfUser;
-import net.greenfieldmc.core.redblock.Redblock;
 import com.njdaeger.pdk.utils.text.TextUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -22,8 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import static net.greenfieldmc.core.Util.resolvePlayerName;
 
 public final class RedblockServiceHelpers {
 
@@ -59,14 +56,6 @@ public final class RedblockServiceHelpers {
             }
         }
         return lineCount;
-    }
-
-    static UUID createDisplay(int id, String minRank, String assignedTo, Location location, String content) {
-        var headers = new ArrayList<DisplayHeader>();
-        headers.add(new DisplayHeader("ID", String.valueOf(id)));
-        if (minRank != null) headers.add(new DisplayHeader("Recommended Rank", minRank));
-        if (assignedTo != null) headers.add(new DisplayHeader("Assigned To", assignedTo));
-        return createDisplay(headers, location, content);
     }
 
     static UUID createDisplay(String key, List<GfUser> assignedUsers, List<String> assignedRoles, Location location, String content) {

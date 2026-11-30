@@ -6,7 +6,6 @@ import com.njdaeger.pdk.utils.text.pager.ChatPaginatorBuilder;
 import com.njdaeger.pdk.utils.text.pager.ComponentPosition;
 import com.njdaeger.pdk.utils.text.pager.LineWrappingMode;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblock;
-import net.greenfieldmc.core.redblock.Redblock;
 import net.greenfieldmc.core.shared.services.IUserService;
 import net.kyori.adventure.text.Component;
 

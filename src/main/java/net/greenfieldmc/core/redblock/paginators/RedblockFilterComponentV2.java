@@ -1,7 +1,6 @@
 package net.greenfieldmc.core.redblock.paginators;
 
 import com.njdaeger.pdk.command.brigadier.ICommandContext;
-import com.njdaeger.pdk.command.exception.CommandSenderTypeException;
 import com.njdaeger.pdk.command.exception.PDKCommandException;
 import com.njdaeger.pdk.utils.Pair;
 import com.njdaeger.pdk.utils.text.pager.ChatPaginator;
@@ -9,9 +8,6 @@ import com.njdaeger.pdk.utils.text.pager.components.IComponent;
 import net.greenfieldmc.core.CommonMessages;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblock;
 import net.greenfieldmc.core.greenfieldapi.models.users.GfUser;
-import net.greenfieldmc.core.redblock.Redblock;
-import net.greenfieldmc.core.redblock.RedblockConstants;
-import net.greenfieldmc.core.redblock.arguments.StatusListArgument;
 import net.greenfieldmc.core.redblock.services.IRedblockConfigService;
 import net.greenfieldmc.core.shared.services.IUserService;
 import net.kyori.adventure.text.Component;
@@ -19,12 +15,10 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Supplier;
 
 public class RedblockFilterComponentV2 implements IComponent<GfRedblock, Pair<ICommandContext, IUserService>> {

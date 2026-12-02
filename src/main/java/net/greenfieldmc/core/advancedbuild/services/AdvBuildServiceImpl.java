@@ -100,6 +100,7 @@ public class AdvBuildServiceImpl implements IAdvBuildService, Listener, AutoClos
                 new SeaPickleInteraction(worldEditService, coreProtectService),
                 new TurtleEggInteraction(worldEditService, coreProtectService),
                 new FlowerPotInteraction(worldEditService, coreProtectService),
+                new DecoratedPotInteraction(worldEditService, coreProtectService, getPlugin(), this),
                 new PressurePlateInteraction(worldEditService, coreProtectService),
                 new IronDoorsInteraction(worldEditService, coreProtectService)
         );

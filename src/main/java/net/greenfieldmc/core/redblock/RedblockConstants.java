@@ -29,4 +29,14 @@ public final class RedblockConstants {
      */
     public static final List<String> STATUSES = List.of(STATUS_INCOMPLETE, STATUS_PENDING, STATUS_APPROVED);
 
+    /**
+     * Outbox message that DMs a redblock's assignees its info.
+     */
+    public static final String OUTBOX_NOTIFY_SINGLE = "redblock.notifysingle";
+
+    /**
+     * Outbox message that DMs each user their incomplete redblocks in a project.
+     */
+    public static final String OUTBOX_NOTIFY_ALL = "redblock.notifyall";
+
 }

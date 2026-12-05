@@ -117,6 +117,16 @@ public class RedblockCommandServiceV2 {
                 .canExecute(this::edit)
                 .register(plugin);
 
+        CommandBuilder.ofAsync("rbp")
+                .description("Notify users on Discord about a RedBlock, or about all of their incomplete RedBlocks")
+                .permission("greenfieldcore.redblock.ping")
+                .flag("key", "The RedBlock to notify its assigned users about", new RedblockArgumentV2(redblockService, rb -> true))
+                .flag("users", "The users to send their incomplete RedBlocks in this world's project", new UserListArgument(userService, false))
+                .exclusiveFlags("key", "users")
+                .then("message", PdkArgumentTypes.quotedString(false, () -> "Enter an optional message to include")).executes(this::ping)
+                .canExecute(this::ping)
+                .register(plugin);
+
         CommandBuilder.ofAsync("rbinfo", "rbi")
                 .description("View information about a RedBlock")
                 .permission("greenfieldcore.redblock.info")
@@ -243,6 +253,27 @@ public class RedblockCommandServiceV2 {
             ctx.error(RedblockMessages.ERROR_EDIT_PARTIALLY_SAVED.apply(rbKey, List.of(result.getErrorMessage())));
 
         ctx.send(RedblockMessages.REDBLOCK_EDITED_NEW.apply(rbKey));
+    }
+
+    // notify on discord: -users gets each user's incomplete redblocks, otherwise the -key redblock (any status) or the
+    // nearest incomplete one is sent to its assignees
+    private void ping(IAsyncCommandContext ctx) throws PDKCommandException {
+        var message = ctx.getTyped("message", String.class, null);
+
+        var users = ctx.<List<GfUser>>getFlag("users");
+        if (users != null) {
+            if (!ctx.isLocatable()) ctx.error("You must be in a world to choose the project to notify users about.");
+            var result = redblockService.notifyUsers(ctx.getLocation().getWorld(), users, message).join();
+            if (result.isFailure()) ctx.error(result.getErrorMessage());
+            ctx.send(RedblockMessages.REDBLOCK_USERS_NOTIFIED_NEW.apply((int) users.stream().map(GfUser::getUserId).distinct().count()));
+            return;
+        }
+
+        var rbKey = resolveRedblockKey(ctx, GfRedblockSearchRequest.StatusFilter.anyOf(RedblockConstants.STATUS_INCOMPLETE), RedblockConstants.STATUS_INCOMPLETE, 10L);
+        var result = redblockService.notifyRedblock(rbKey, message).join();
+        if (result.isFailure()) ctx.error(result.getErrorMessage());
+        var recipients = (int) result.getData().getUserAssignments().stream().map(a -> a.getAssignedTo()).distinct().count();
+        ctx.send(RedblockMessages.REDBLOCK_NOTIFIED_NEW.apply(rbKey, recipients));
     }
 
     // show the details of the redblock from -key, or else the nearest incomplete or pending one

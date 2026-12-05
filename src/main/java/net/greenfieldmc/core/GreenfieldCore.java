@@ -10,10 +10,12 @@ import net.greenfieldmc.core.commandstore.CommandStoreModule;
 import net.greenfieldmc.core.greenfieldapi.services.GreenfieldApiClientImpl;
 import net.greenfieldmc.core.greenfieldapi.services.GreenfieldApiConfigService;
 import net.greenfieldmc.core.greenfieldapi.services.GreenfieldApiListenerService;
+import net.greenfieldmc.core.greenfieldapi.services.GreenfieldOutboxApiServiceImpl;
 import net.greenfieldmc.core.greenfieldapi.services.GreenfieldRedblockApiServiceImpl;
 import net.greenfieldmc.core.greenfieldapi.services.GreenfieldUserApiServiceImpl;
 import net.greenfieldmc.core.greenfieldapi.services.IAuthedClientService;
 import net.greenfieldmc.core.greenfieldapi.services.IGreenfieldApiConfigService;
+import net.greenfieldmc.core.greenfieldapi.services.IGreenfieldOutboxApiService;
 import net.greenfieldmc.core.greenfieldapi.services.IGreenfieldRedblockApiService;
 import net.greenfieldmc.core.greenfieldapi.services.IGreenfieldUserApiService;
 import net.greenfieldmc.core.greenfieldapi.services.OAuthClientCredentialsHandler;
@@ -70,6 +72,7 @@ public final class GreenfieldCore extends JavaPlugin implements IGreenfieldCoreP
                 .addTransient(IAuthedClientService.class, GreenfieldApiClientImpl.class)
                 .addTransient(IGreenfieldUserApiService.class, GreenfieldUserApiServiceImpl.class)
                 .addTransient(IGreenfieldRedblockApiService.class, GreenfieldRedblockApiServiceImpl.class)
+                .addTransient(IGreenfieldOutboxApiService.class, GreenfieldOutboxApiServiceImpl.class)
                 .addSingleton(IUserService.class, UserServiceImpl.class)
                 //end greenfield api services
 

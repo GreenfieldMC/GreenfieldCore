@@ -46,4 +46,10 @@ public interface IRedblockConfigService {
      */
     Set<World> getMappedWorlds();
 
+    /**
+     * Whether redblock notifications may be published to the api's outbox (outbox-enabled, off by default).
+     * @return True if outbox publishing is enabled
+     */
+    boolean isOutboxEnabled();
+
 }

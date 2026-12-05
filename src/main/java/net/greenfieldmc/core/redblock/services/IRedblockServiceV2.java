@@ -123,4 +123,23 @@ public interface IRedblockServiceV2 {
      */
     CompletableFuture<Result<GfRedblock>> refreshRedblockDisplay(String redblockKey);
 
+    /**
+     * DMs the users assigned to a redblock its info on Discord, through the api's outbox (redblock.notifysingle). Works
+     * for a redblock of any status. Fails if outbox publishing is disabled or nobody is assigned.
+     * @param redblockKey The PROJECT-KEY of the redblock
+     * @param customMessage An optional note to show in the DM
+     * @return The redblock that was notified about
+     */
+    CompletableFuture<Result<GfRedblock>> notifyRedblock(String redblockKey, @Nullable String customMessage);
+
+    /**
+     * DMs each user the list of their incomplete redblocks in the world's project on Discord, through the api's outbox
+     * (redblock.notifyall). Fails if outbox publishing is disabled or the world is not mapped to a project.
+     * @param world The world whose project's redblocks are listed
+     * @param users The users to notify
+     * @param customMessage An optional note to show in the DM
+     * @return A successful result once the notification was published
+     */
+    CompletableFuture<Result<Void>> notifyUsers(World world, List<GfUser> users, @Nullable String customMessage);
+
 }

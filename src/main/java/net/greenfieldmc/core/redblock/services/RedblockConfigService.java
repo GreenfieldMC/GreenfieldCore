@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 /**
  * Loads redblock-config.yml, which is in the format:
  * <pre>
+ * outbox-enabled: false
  * world-project-mappings:
  *   worldName: PROJECTKEY
  * </pre>
@@ -24,10 +25,15 @@ public class RedblockConfigService implements IRedblockConfigService {
 
     private final Map<World, String> worldToProject = new HashMap<>();
     private final Map<String, World> projectToWorld = new HashMap<>();
+    private final boolean outboxEnabled;
 
     public RedblockConfigService(IGreenfieldCorePlugin plugin, Logger logger) {
         try {
             IConfig config = ConfigType.YML_CONFIGURATE.createNew(plugin, "redblock-config");
+
+            // off by default, so a server only sends Discord notifications once it is set up for them
+            config.addEntry("outbox-enabled", false);
+            this.outboxEnabled = config.getBoolean("outbox-enabled");
 
             if (config.hasSection("world-project-mappings")) {
                 for (var worldName : config.getSection("world-project-mappings").getKeys(false)) {
@@ -80,5 +86,10 @@ public class RedblockConfigService implements IRedblockConfigService {
     @Override
     public Set<World> getMappedWorlds() {
         return Set.copyOf(worldToProject.keySet());
+    }
+
+    @Override
+    public boolean isOutboxEnabled() {
+        return outboxEnabled;
     }
 }

@@ -10,6 +10,9 @@ import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockSearchResu
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.GfRedblockUserAssignment;
 import net.greenfieldmc.core.greenfieldapi.models.redblocks.apimodels.GfRedblockSearchRequest;
 import net.greenfieldmc.core.greenfieldapi.models.users.GfUser;
+import net.greenfieldmc.core.greenfieldapi.models.outbox.GfRedblockNotifyAllData;
+import net.greenfieldmc.core.greenfieldapi.models.outbox.GfRedblockNotifyData;
+import net.greenfieldmc.core.greenfieldapi.services.IGreenfieldOutboxApiService;
 import net.greenfieldmc.core.greenfieldapi.services.IGreenfieldRedblockApiService;
 import net.greenfieldmc.core.greenfieldapi.services.IGreenfieldUserApiService;
 import net.greenfieldmc.core.redblock.RedblockMessages;
@@ -54,6 +57,7 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
     private final IGreenfieldUserApiService userApiService;
     private final IUserService userService;
     private final IRedblockConfigService configService;
+    private final IGreenfieldOutboxApiService outboxApiService;
 
     // only active (incomplete or pending, not deleted) redblocks are kept in here
     private final Map<String, GfRedblock> activeRedblocks = new ConcurrentHashMap<>();
@@ -61,7 +65,8 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
     private final Map<String, GfRedblockProject> projects = new ConcurrentHashMap<>();
 
     // dynmapLoader is only taken so the marker sets are created before this service adds markers
-    public RedblockServiceV2Impl(IGreenfieldCorePlugin plugin, Logger logger, @Nullable IDynmapService dynmapService, RedblockDynmapLoader dynmapLoader, IGreenfieldRedblockApiService redblockApiService, IGreenfieldUserApiService userApiService, IUserService userService, IRedblockConfigService configService) {
+    public RedblockServiceV2Impl(IGreenfieldCorePlugin plugin, Logger logger, @Nullable IDynmapService dynmapService, RedblockDynmapLoader dynmapLoader, IGreenfieldRedblockApiService redblockApiService, IGreenfieldUserApiService userApiService, IUserService userService, IRedblockConfigService configService, IGreenfieldOutboxApiService outboxApiService) {
+        this.outboxApiService = outboxApiService;
         this.plugin = plugin;
         this.logger = logger;
         this.dynmapService = dynmapService;
@@ -201,6 +206,30 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
             var roles = redblock.getRoleAssignments().stream().map(GfRedblockRoleAssignment::getRoleName).toList();
             return resolveAssignedUsers(redblock).thenCompose(users -> createRedblockDisplay(redblock, users, roles));
         }));
+    }
+
+    @Override
+    public CompletableFuture<Result<GfRedblock>> notifyRedblock(String redblockKey, @Nullable String customMessage) {
+        if (!configService.isOutboxEnabled()) return failed(RedblockMessages.ERROR_OUTBOX_DISABLED);
+
+        return getRedblock(redblockKey).thenCompose(ifSuccess(redblock -> {
+            var recipients = redblock.getUserAssignments().stream().map(GfRedblockUserAssignment::getAssignedTo).distinct().toList();
+            if (recipients.isEmpty()) return failed(RedblockMessages.ERROR_REDBLOCK_NO_ASSIGNEES.apply(redblockKey));
+
+            return outboxApiService.publish(OUTBOX_NOTIFY_SINGLE, new GfRedblockNotifyData(redblock.getKey(), recipients, customMessage))
+                    .thenApply(result -> result.isSuccess() ? Result.success(redblock) : Result.failure(result.getErrorMessage()));
+        }));
+    }
+
+    @Override
+    public CompletableFuture<Result<Void>> notifyUsers(World world, List<GfUser> users, @Nullable String customMessage) {
+        if (!configService.isOutboxEnabled()) return failed(RedblockMessages.ERROR_OUTBOX_DISABLED);
+
+        var projectKey = configService.getProjectKey(world);
+        if (projectKey == null) return failed(RedblockMessages.ERROR_WORLD_NOT_MAPPED.apply(world.getName()));
+
+        var uuids = users.stream().map(GfUser::getMinecraftUuid).distinct().toList();
+        return outboxApiService.publish(OUTBOX_NOTIFY_ALL, new GfRedblockNotifyAllData(projectKey, uuids, customMessage));
     }
 
     // region Helper Methods

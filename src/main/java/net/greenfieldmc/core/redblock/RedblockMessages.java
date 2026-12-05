@@ -31,7 +31,8 @@ public class RedblockMessages {
     public static final String ERROR_GOTO_CONFLICTING_FLAGS = "You cannot use -key and -nearest flags simultaneously.";
     public static final Function<String, String> ERROR_REDBLOCK_NOT_PLACED = (redblockKey) -> "Failed to place RedBlock " + redblockKey + " in the world.";
     public static final Function<String, String> ERROR_REDBLOCK_NOT_REMOVED = (redblockKey) -> "Failed to remove RedBlock " + redblockKey + " from the world.";
-
+    public static final Function<String, String> ERROR_REDBLOCK_NO_ASSIGNEES = (redblockKey) -> "Nobody is assigned to RedBlock " + redblockKey + ".";
+    public static final String ERROR_OUTBOX_DISABLED = "Outbox notifications are disabled.";
     // All other messages
     public static final Function<String, TextComponent> REDBLOCK_CREATED_NEW = id -> MODULE.append(Component.text("Created RedBlock " + id, NamedTextColor.GRAY));
     public static final Function<String, TextComponent> REDBLOCK_DENIED_NEW = id -> MODULE.append(Component.text("Denied RedBlock " + id, NamedTextColor.GRAY));
@@ -40,6 +41,8 @@ public class RedblockMessages {
     public static final Function<String, TextComponent> REDBLOCK_DELETED_NEW = id -> MODULE.append(Component.text("Deleted RedBlock " + id, NamedTextColor.GRAY));
     public static final Function<String, TextComponent> REDBLOCK_EDITED_NEW = id -> MODULE.append(Component.text("Edited RedBlock " + id, NamedTextColor.GRAY));
     public static final Function<String, TextComponent> REDBLOCK_GOTO_NEW = id -> MODULE.append(Component.text("Teleported to RedBlock " + id, NamedTextColor.GRAY));
+    public static final BiFunction<String, Integer, TextComponent> REDBLOCK_NOTIFIED_NEW = (id, count) -> MODULE.append(Component.text("Notified " + count + (count == 1 ? " user" : " users") + " assigned to RedBlock " + id + " on Discord", NamedTextColor.GRAY));
+    public static final Function<Integer, TextComponent> REDBLOCK_USERS_NOTIFIED_NEW = count -> MODULE.append(Component.text("Sent " + count + (count == 1 ? " user" : " users") + " their incomplete RedBlocks on Discord", NamedTextColor.GRAY));
 
     public static final Function<Integer, TextComponent> REDBLOCK_JOIN_NOTIFICATION = count -> MODULE.append(Component.text("You have ", NamedTextColor.GRAY))
             .append(Component.text(count, NamedTextColor.LIGHT_PURPLE))

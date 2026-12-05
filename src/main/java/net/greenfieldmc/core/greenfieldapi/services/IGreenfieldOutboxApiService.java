@@ -1,7 +1,9 @@
 package net.greenfieldmc.core.greenfieldapi.services;
 
 import net.greenfieldmc.core.greenfieldapi.models.Result;
+import net.greenfieldmc.core.greenfieldapi.models.outbox.GfOutboxMessage;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -16,5 +18,14 @@ public interface IGreenfieldOutboxApiService {
      * @return A successful result once the api has accepted the message
      */
     CompletableFuture<Result<Void>> publish(String type, Object data);
+
+    /**
+     * Removes and returns the oldest waiting messages of the given types; each message is only ever returned once.
+     * Needs the api role "Outbox.{category}.Read" (or "Outbox.{category}") for every type asked for.
+     * @param types The message types to take; empty takes from every category the client may read
+     * @param limit The most messages to return, 1 to 500
+     * @return The taken messages, oldest first; empty if none are waiting
+     */
+    CompletableFuture<Result<List<GfOutboxMessage>>> take(List<String> types, int limit);
 
 }

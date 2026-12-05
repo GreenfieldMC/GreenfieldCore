@@ -120,7 +120,8 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
 
         return resolveUserId(createdBy)
                 .thenCompose(ifSuccess(userId -> redblockApiService.createRedblock(projectKey, location, message, STATUS_INCOMPLETE, userId, userIds, roles)))
-                .thenCompose(ifSuccess((rb) -> createRedblockDisplay(rb, userAssignments, roleAssignments)));
+                .thenCompose(ifSuccess((rb) -> createRedblockDisplay(rb, userAssignments, roleAssignments)))
+                .thenApply(result -> result.ifSuccess(rb -> publishRedblockEvent(OUTBOX_ASSIGNED, rb.getKey(), assigneeIds(rb))));
     }
 
     @Override
@@ -163,6 +164,13 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
                 var errors = changes.stream().map(CompletableFuture::join).filter(Result::isFailure).map(Result::getErrorMessage).toList();
                 // re-render with the assignments the api now has, so the world matches whatever did get saved
                 return refreshRedblock(redblockKey)
+                        // diffing before and after only notifies about changes that were actually saved
+                        .thenApply(result -> result.ifSuccess(rb -> {
+                            var before = assigneeIds(redblock);
+                            var after = assigneeIds(rb);
+                            publishRedblockEvent(OUTBOX_ASSIGNED, redblockKey, after.stream().filter(id -> !before.contains(id)).toList());
+                            publishRedblockEvent(OUTBOX_UNASSIGNED, redblockKey, before.stream().filter(id -> !after.contains(id)).toList());
+                        }))
                         .thenCompose(ifSuccess(rb -> resolveAssignedUsers(rb).thenCompose(users -> createRedblockDisplay(rb, users, rb.getRoleAssignments().stream().map(GfRedblockRoleAssignment::getRoleName).toList()))))
                         .thenApply(rendered -> errors.isEmpty() || rendered.isFailure()
                                 ? rendered
@@ -173,24 +181,28 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
 
     @Override
     public CompletableFuture<Result<GfRedblock>> completeRedblock(String redblockKey, Player completedBy) {
-        return changeStatus(redblockKey, completedBy, STATUS_PENDING);
+        return changeStatus(redblockKey, completedBy, STATUS_PENDING)
+                .thenApply(result -> result.ifSuccess(rb -> publishRedblockEvent(OUTBOX_COMPLETED, redblockKey, assigneeIds(rb))));
     }
 
     @Override
     public CompletableFuture<Result<GfRedblock>> approveRedblock(String redblockKey, Player approvedBy) {
-        return changeStatus(redblockKey, approvedBy, STATUS_APPROVED);
+        return changeStatus(redblockKey, approvedBy, STATUS_APPROVED)
+                .thenApply(result -> result.ifSuccess(rb -> publishRedblockEvent(OUTBOX_APPROVED, redblockKey, assigneeIds(rb))));
     }
 
     @Override
     public CompletableFuture<Result<GfRedblock>> denyRedblock(String redblockKey, Player deniedBy) {
-        return changeStatus(redblockKey, deniedBy, STATUS_INCOMPLETE);
+        return changeStatus(redblockKey, deniedBy, STATUS_INCOMPLETE)
+                .thenApply(result -> result.ifSuccess(rb -> publishRedblockEvent(OUTBOX_DENIED, redblockKey, assigneeIds(rb))));
     }
 
     @Override
     public CompletableFuture<Result<GfRedblock>> deleteRedblock(String redblockKey, Player deletedBy) {
         return fetchRedblock(redblockKey).thenCompose(ifSuccess(redblock -> resolveUserId(deletedBy)
                 .thenCompose(ifSuccess(userId -> redblockApiService.deleteRedblock(redblockKey, userId)))
-                .thenCompose(ifSuccess(v -> removeRedblockDisplay(redblock)))));
+                .thenCompose(ifSuccess(v -> removeRedblockDisplay(redblock)))
+                .thenApply(result -> result.ifSuccess(rb -> publishRedblockEvent(OUTBOX_DELETED, redblockKey, assigneeIds(redblock))))));
     }
 
     @Override
@@ -233,6 +245,23 @@ public class RedblockServiceV2Impl implements IRedblockServiceV2 {
     }
 
     // region Helper Methods
+
+    /**
+     * Publishes a single-redblock outbox message (e.g. redblock.assigned) to the given users. Does nothing when outbox
+     * publishing is disabled or there is nobody to notify. Never fails the action that triggered it: the action has
+     * already been saved, so a failed publish is only logged.
+     */
+    private void publishRedblockEvent(String type, String redblockKey, List<Long> recipients) {
+        if (!configService.isOutboxEnabled() || recipients.isEmpty()) return;
+        outboxApiService.publish(type, new GfRedblockNotifyData(redblockKey, recipients.stream().distinct().toList(), null))
+                .thenAccept(result -> {
+                    if (result.isFailure()) logger.warning("Failed to publish " + type + " for RedBlock " + redblockKey + ": " + result.getErrorMessage());
+                });
+    }
+
+    private static List<Long> assigneeIds(GfRedblock redblock) {
+        return redblock.getUserAssignments().stream().map(GfRedblockUserAssignment::getAssignedTo).distinct().toList();
+    }
 
     // region Display methods
 

@@ -29,6 +29,14 @@ public final class RedblockConstants {
      */
     public static final List<String> STATUSES = List.of(STATUS_INCOMPLETE, STATUS_PENDING, STATUS_APPROVED);
 
+    // Outbox messages sent after redblock actions; each DMs the given users the redblock's info
+    public static final String OUTBOX_ASSIGNED = "redblock.assigned";
+    public static final String OUTBOX_UNASSIGNED = "redblock.unassigned";
+    public static final String OUTBOX_DELETED = "redblock.deleted";
+    public static final String OUTBOX_COMPLETED = "redblock.completed";
+    public static final String OUTBOX_APPROVED = "redblock.approved";
+    public static final String OUTBOX_DENIED = "redblock.denied";
+
     /**
      * Outbox message that DMs a redblock's assignees its info.
      */
